@@ -9,7 +9,7 @@
 body{
     margin:0;
     overflow:hidden;
-    background:black;
+    background:#000;
     font-family:Arial, sans-serif;
 }
 
@@ -35,16 +35,34 @@ canvas{
     pointer-events:none;
 }
 
+#toggleMenu{
+    position:absolute;
+    top:10px;
+    right:10px;
+    z-index:30;
+    padding:10px 14px;
+    border:none;
+    border-radius:10px;
+    background:#ffffff;
+    color:#000000;
+    font-weight:bold;
+    cursor:pointer;
+}
+
 #topbar{
     position:absolute;
     top:10px;
     left:10px;
     z-index:20;
     color:white;
-    background:rgba(0,0,0,0.65);
+    background:rgba(0,0,0,0.72);
     padding:12px;
     border-radius:12px;
-    max-width:320px;
+    width:310px;
+}
+
+#topbar.hidden{
+    display:none;
 }
 
 button{
@@ -58,7 +76,7 @@ button{
 label{
     display:block;
     font-size:13px;
-    margin-top:6px;
+    margin-top:8px;
 }
 
 input{
@@ -66,7 +84,7 @@ input{
 }
 
 #status{
-    margin-top:6px;
+    margin-top:8px;
     font-size:12px;
     color:#ddd;
 }
@@ -77,19 +95,21 @@ input{
 
 <div id="container">
 
-    <div id="topbar">
-        <strong>Essayage Virtuel</strong><br>
+    <button id="toggleMenu">Menu</button>
 
-        <button onclick="changeGlasses(0)">Classique noir</button>
+    <div id="topbar">
+        <strong>Essayage Virtuel</strong><br><br>
+
+        <button onclick="changeGlasses(0)">Noir</button>
         <button onclick="changeGlasses(1)">Écaille</button>
-        <button onclick="changeGlasses(2)">Métal fin</button>
+        <button onclick="changeGlasses(2)">Métal</button>
 
         <label>Largeur
-            <input id="scaleSlider" type="range" min="1.6" max="2.8" step="0.05" value="2.25">
+            <input id="scaleSlider" type="range" min="1.6" max="3.0" step="0.05" value="2.25">
         </label>
 
         <label>Hauteur
-            <input id="heightSlider" type="range" min="-80" max="80" step="1" value="8">
+            <input id="heightSlider" type="range" min="-80" max="80" step="1" value="5">
         </label>
 
         <label>Décalage horizontal
@@ -100,7 +120,7 @@ input{
             <input id="smoothSlider" type="range" min="0.05" max="0.45" step="0.01" value="0.18">
         </label>
 
-        <div id="status">Chargement caméra...</div>
+        <div id="status">Chargement...</div>
     </div>
 
     <video id="video" autoplay playsinline></video>
@@ -119,6 +139,9 @@ from "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3";
 const video = document.getElementById("video");
 const canvas = document.getElementById("canvas");
 const ctx = canvas.getContext("2d");
+
+const topbar = document.getElementById("topbar");
+const toggleMenu = document.getElementById("toggleMenu");
 const statusBox = document.getElementById("status");
 
 const scaleSlider = document.getElementById("scaleSlider");
@@ -138,103 +161,120 @@ let smoothState = {
     initialized:false
 };
 
+toggleMenu.onclick = function(){
+    topbar.classList.toggle("hidden");
+};
+
 window.changeGlasses = function(index){
     currentGlasses = index;
 };
 
-const svgGlasses = [
-`
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 260">
-<defs>
-<filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
-<feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="black" flood-opacity="0.45"/>
-</filter>
-<linearGradient id="shine" x1="0" x2="1">
-<stop offset="0" stop-color="white" stop-opacity="0.28"/>
-<stop offset="0.5" stop-color="white" stop-opacity="0.05"/>
-<stop offset="1" stop-color="white" stop-opacity="0.22"/>
-</linearGradient>
-</defs>
-<g filter="url(#shadow)">
-<path d="M96 72 C145 35 270 35 331 79 C367 105 367 182 329 210 C268 255 143 245 97 206 C54 169 55 106 96 72Z" fill="rgba(30,30,30,0.96)" stroke="#090909" stroke-width="18"/>
-<path d="M569 79 C630 35 755 35 804 72 C845 106 846 169 803 206 C757 245 632 255 571 210 C533 182 533 105 569 79Z" fill="rgba(30,30,30,0.96)" stroke="#090909" stroke-width="18"/>
-<path d="M334 119 C380 96 520 96 566 119" fill="none" stroke="#090909" stroke-width="24" stroke-linecap="round"/>
-<path d="M69 120 C24 113 15 105 6 96" fill="none" stroke="#090909" stroke-width="19" stroke-linecap="round"/>
-<path d="M831 120 C876 113 885 105 894 96" fill="none" stroke="#090909" stroke-width="19" stroke-linecap="round"/>
-<path d="M120 88 C170 65 275 66 313 98 C337 120 337 169 310 190 C263 226 166 220 124 190 C91 166 90 111 120 88Z" fill="url(#shine)" stroke="rgba(255,255,255,0.28)" stroke-width="4"/>
-<path d="M587 98 C625 66 730 65 780 88 C810 111 809 166 776 190 C734 220 637 226 590 190 C563 169 563 120 587 98Z" fill="url(#shine)" stroke="rgba(255,255,255,0.28)" stroke-width="4"/>
-</g>
-</svg>
-`,
-`
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 260">
-<defs>
-<filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
-<feDropShadow dx="0" dy="8" stdDeviation="8" flood-color="black" flood-opacity="0.42"/>
-</filter>
-<pattern id="tortoise" width="90" height="90" patternUnits="userSpaceOnUse">
-<rect width="90" height="90" fill="#3a2417"/>
-<circle cx="20" cy="22" r="20" fill="#9b5a28" opacity="0.75"/>
-<circle cx="70" cy="40" r="25" fill="#c98a3a" opacity="0.55"/>
-<circle cx="48" cy="78" r="18" fill="#111" opacity="0.45"/>
-</pattern>
-<linearGradient id="glass" x1="0" x2="1">
-<stop offset="0" stop-color="#b9e3ff" stop-opacity="0.22"/>
-<stop offset="1" stop-color="#ffffff" stop-opacity="0.10"/>
-</linearGradient>
-</defs>
-<g filter="url(#shadow)">
-<path d="M90 70 C150 20 286 30 343 78 C383 113 373 188 323 219 C260 258 138 242 92 200 C53 164 52 105 90 70Z" fill="url(#tortoise)" stroke="#241409" stroke-width="18"/>
-<path d="M557 78 C614 30 750 20 810 70 C848 105 847 164 808 200 C762 242 640 258 577 219 C527 188 517 113 557 78Z" fill="url(#tortoise)" stroke="#241409" stroke-width="18"/>
-<path d="M345 124 C386 92 514 92 555 124" fill="none" stroke="#241409" stroke-width="28" stroke-linecap="round"/>
-<path d="M65 118 C33 111 17 101 7 90" fill="none" stroke="#241409" stroke-width="20" stroke-linecap="round"/>
-<path d="M835 118 C867 111 883 101 893 90" fill="none" stroke="#241409" stroke-width="20" stroke-linecap="round"/>
-<path d="M124 88 C174 58 280 65 318 101 C344 126 333 174 304 194 C258 224 167 218 126 190 C95 168 94 111 124 88Z" fill="url(#glass)" stroke="rgba(255,255,255,0.25)" stroke-width="4"/>
-<path d="M582 101 C620 65 726 58 776 88 C806 111 805 168 774 190 C733 218 642 224 596 194 C567 174 556 126 582 101Z" fill="url(#glass)" stroke="rgba(255,255,255,0.25)" stroke-width="4"/>
-</g>
-</svg>
-`,
-`
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 260">
-<defs>
-<filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
-<feDropShadow dx="0" dy="7" stdDeviation="7" flood-color="black" flood-opacity="0.35"/>
-</filter>
-<linearGradient id="metal" x1="0" x2="1">
-<stop offset="0" stop-color="#d8d8d8"/>
-<stop offset="0.5" stop-color="#777"/>
-<stop offset="1" stop-color="#f2f2f2"/>
-</linearGradient>
-<linearGradient id="lens" x1="0" x2="1">
-<stop offset="0" stop-color="#d9f3ff" stop-opacity="0.18"/>
-<stop offset="1" stop-color="#ffffff" stop-opacity="0.08"/>
-</linearGradient>
-</defs>
-<g filter="url(#shadow)" fill="none" stroke-linecap="round" stroke-linejoin="round">
-<ellipse cx="220" cy="140" rx="135" ry="82" stroke="url(#metal)" stroke-width="13"/>
-<ellipse cx="680" cy="140" rx="135" ry="82" stroke="url(#metal)" stroke-width="13"/>
-<path d="M355 132 C395 99 505 99 545 132" stroke="url(#metal)" stroke-width="14"/>
-<path d="M84 126 C42 119 22 106 9 94" stroke="url(#metal)" stroke-width="12"/>
-<path d="M816 126 C858 119 878 106 891 94" stroke="url(#metal)" stroke-width="12"/>
-<ellipse cx="220" cy="140" rx="119" ry="68" fill="url(#lens)" stroke="rgba(255,255,255,0.22)" stroke-width="3"/>
-<ellipse cx="680" cy="140" rx="119" ry="68" fill="url(#lens)" stroke="rgba(255,255,255,0.22)" stroke-width="3"/>
-</g>
-</svg>
-`
+function createGlassesCanvas(type){
+
+    const c = document.createElement("canvas");
+    c.width = 900;
+    c.height = 260;
+
+    const g = c.getContext("2d");
+
+    g.clearRect(0,0,c.width,c.height);
+
+    g.shadowColor = "rgba(0,0,0,0.45)";
+    g.shadowBlur = 18;
+    g.shadowOffsetY = 8;
+
+    if(type === 0){
+        g.strokeStyle = "#050505";
+        g.lineWidth = 26;
+        g.fillStyle = "rgba(20,20,20,0.96)";
+    }
+
+    if(type === 1){
+        g.strokeStyle = "#2b1608";
+        g.lineWidth = 26;
+        g.fillStyle = "#6b3b18";
+    }
+
+    if(type === 2){
+        g.strokeStyle = "#bfbfbf";
+        g.lineWidth = 14;
+        g.fillStyle = "rgba(210,240,255,0.13)";
+    }
+
+    drawLens(g,220,135,145,80,type);
+    drawLens(g,680,135,145,80,type);
+
+    g.shadowColor = "transparent";
+
+    g.beginPath();
+    g.moveTo(365,132);
+    g.bezierCurveTo(405,100,495,100,535,132);
+    g.stroke();
+
+    g.beginPath();
+    g.moveTo(75,125);
+    g.bezierCurveTo(35,118,15,104,5,93);
+    g.stroke();
+
+    g.beginPath();
+    g.moveTo(825,125);
+    g.bezierCurveTo(865,118,885,104,895,93);
+    g.stroke();
+
+    g.strokeStyle = "rgba(255,255,255,0.25)";
+    g.lineWidth = 4;
+    g.fillStyle = "rgba(200,235,255,0.12)";
+
+    drawLens(g,220,135,118,62,3);
+    drawLens(g,680,135,118,62,3);
+
+    return c;
+}
+
+function drawLens(g,cx,cy,rx,ry,type){
+
+    g.beginPath();
+
+    if(type === 2 || type === 3){
+        g.ellipse(cx,cy,rx,ry,0,0,Math.PI * 2);
+    }else{
+        g.moveTo(cx - rx, cy);
+        g.bezierCurveTo(cx - rx, cy - ry, cx + rx, cy - ry, cx + rx, cy);
+        g.bezierCurveTo(cx + rx, cy + ry, cx - rx, cy + ry, cx - rx, cy);
+    }
+
+    g.closePath();
+    g.fill();
+    g.stroke();
+
+    if(type === 1){
+        g.fillStyle = "rgba(190,120,45,0.42)";
+        g.beginPath();
+        g.arc(cx - 35,cy - 20,35,0,Math.PI * 2);
+        g.fill();
+
+        g.fillStyle = "rgba(20,10,4,0.35)";
+        g.beginPath();
+        g.arc(cx + 45,cy + 10,28,0,Math.PI * 2);
+        g.fill();
+
+        g.fillStyle = "#6b3b18";
+    }
+}
+
+const glassesCanvases = [
+    createGlassesCanvas(0),
+    createGlassesCanvas(1),
+    createGlassesCanvas(2)
 ];
 
-const glassesImages = svgGlasses.map(svg => {
-    const img = new Image();
-    img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
-    return img;
-});
-
 async function setupCamera(){
+
     const stream = await navigator.mediaDevices.getUserMedia({
         video:{
             facingMode:"user",
-            width:{ ideal:1280 },
-            height:{ ideal:720 }
+            width:{ideal:1280},
+            height:{ideal:720}
         },
         audio:false
     });
@@ -250,6 +290,7 @@ async function setupCamera(){
 }
 
 async function createFaceLandmarker(){
+
     const vision = await FilesetResolver.forVisionTasks(
         "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.3/wasm"
     );
@@ -257,8 +298,7 @@ async function createFaceLandmarker(){
     faceLandmarker = await FaceLandmarker.createFromOptions(vision, {
         baseOptions:{
             modelAssetPath:
-            "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
-            delegate:"GPU"
+            "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task"
         },
         runningMode:"VIDEO",
         numFaces:1
@@ -266,6 +306,7 @@ async function createFaceLandmarker(){
 }
 
 function resizeCanvas(){
+
     if(canvas.width !== video.videoWidth){
         canvas.width = video.videoWidth;
     }
@@ -275,11 +316,11 @@ function resizeCanvas(){
     }
 }
 
-function mirrorPoint(point){
+function mirrorPoint(p){
     return {
-        x:(1 - point.x) * canvas.width,
-        y:point.y * canvas.height,
-        z:point.z || 0
+        x:(1 - p.x) * canvas.width,
+        y:p.y * canvas.height,
+        z:p.z || 0
     };
 }
 
@@ -288,6 +329,7 @@ function lerp(a,b,t){
 }
 
 function smoothAngle(previous,current,t){
+
     let diff = current - previous;
 
     while(diff > Math.PI) diff -= Math.PI * 2;
@@ -298,46 +340,54 @@ function smoothAngle(previous,current,t){
 
 function drawGlasses(landmarks){
 
-    const leftEyeOuter = mirrorPoint(landmarks[33]);
-    const rightEyeOuter = mirrorPoint(landmarks[263]);
+    let p1 = mirrorPoint(landmarks[33]);
+    let p2 = mirrorPoint(landmarks[263]);
 
-    const leftEyeInner = mirrorPoint(landmarks[133]);
-    const rightEyeInner = mirrorPoint(landmarks[362]);
+    let leftEye = p1.x < p2.x ? p1 : p2;
+    let rightEye = p1.x < p2.x ? p2 : p1;
 
     const noseBridge = mirrorPoint(landmarks[168]);
     const noseTip = mirrorPoint(landmarks[1]);
 
-    const leftTemple = mirrorPoint(landmarks[127]);
-    const rightTemple = mirrorPoint(landmarks[356]);
+    const templeLeft = mirrorPoint(landmarks[127]);
+    const templeRight = mirrorPoint(landmarks[356]);
 
-    const eyeCenterX = (leftEyeOuter.x + rightEyeOuter.x) / 2;
-    const eyeCenterY = (leftEyeOuter.y + rightEyeOuter.y) / 2;
+    const eyeCenterX = (leftEye.x + rightEye.x) / 2;
+    const eyeCenterY = (leftEye.y + rightEye.y) / 2;
+
+    const dx = rightEye.x - leftEye.x;
+    const dy = rightEye.y - leftEye.y;
+
+    let angle = Math.atan2(dy, dx);
+
+    if(angle > Math.PI / 2){
+        angle -= Math.PI;
+    }
+
+    if(angle < -Math.PI / 2){
+        angle += Math.PI;
+    }
+
+    const eyeDistance = Math.hypot(dx,dy);
 
     const templeDistance = Math.hypot(
-        rightTemple.x - leftTemple.x,
-        rightTemple.y - leftTemple.y
+        templeRight.x - templeLeft.x,
+        templeRight.y - templeLeft.y
     );
-
-    const eyeDistance = Math.hypot(
-        rightEyeOuter.x - leftEyeOuter.x,
-        rightEyeOuter.y - leftEyeOuter.y
-    );
-
-    const dx = rightEyeOuter.x - leftEyeOuter.x;
-    const dy = rightEyeOuter.y - leftEyeOuter.y;
-
-    const angle = Math.atan2(dy, dx);
-
-    const noseShift = noseTip.x - eyeCenterX;
-
-    const yawCorrection = noseShift * 0.22;
 
     const manualScale = parseFloat(scaleSlider.value);
     const manualY = parseFloat(heightSlider.value);
     const manualX = parseFloat(xSlider.value);
     const smoothing = parseFloat(smoothSlider.value);
 
-    const width = Math.max(eyeDistance * manualScale, templeDistance * 0.9);
+    const noseShift = noseTip.x - eyeCenterX;
+    const yawCorrection = noseShift * 0.18;
+
+    const width = Math.max(
+        eyeDistance * manualScale,
+        templeDistance * 0.85
+    );
+
     const height = width * 0.29;
 
     const targetX = noseBridge.x + yawCorrection + manualX;
@@ -352,19 +402,19 @@ function drawGlasses(landmarks){
         smoothState.initialized = true;
     }
 
-    smoothState.x = lerp(smoothState.x, targetX, smoothing);
-    smoothState.y = lerp(smoothState.y, targetY, smoothing);
-    smoothState.width = lerp(smoothState.width, width, smoothing);
-    smoothState.height = lerp(smoothState.height, height, smoothing);
-    smoothState.angle = smoothAngle(smoothState.angle, angle, smoothing);
+    smoothState.x = lerp(smoothState.x,targetX,smoothing);
+    smoothState.y = lerp(smoothState.y,targetY,smoothing);
+    smoothState.width = lerp(smoothState.width,width,smoothing);
+    smoothState.height = lerp(smoothState.height,height,smoothing);
+    smoothState.angle = smoothAngle(smoothState.angle,angle,smoothing);
 
     ctx.save();
 
-    ctx.translate(smoothState.x, smoothState.y);
+    ctx.translate(smoothState.x,smoothState.y);
     ctx.rotate(smoothState.angle);
 
     ctx.drawImage(
-        glassesImages[currentGlasses],
+        glassesCanvases[currentGlasses],
         -smoothState.width / 2,
         -smoothState.height / 2,
         smoothState.width,
@@ -373,15 +423,17 @@ function drawGlasses(landmarks){
 
     ctx.restore();
 
-    statusBox.innerHTML = "Visage détecté — suivi actif";
+    statusBox.innerHTML = "Visage détecté";
 }
 
 function renderLoop(){
+
     resizeCanvas();
 
     ctx.clearRect(0,0,canvas.width,canvas.height);
 
     if(faceLandmarker && video.readyState >= 2){
+
         const results = faceLandmarker.detectForVideo(
             video,
             performance.now()
@@ -399,11 +451,12 @@ function renderLoop(){
 }
 
 async function init(){
+
     try{
         statusBox.innerHTML = "Ouverture caméra...";
         await setupCamera();
 
-        statusBox.innerHTML = "Chargement IA visage...";
+        statusBox.innerHTML = "Chargement suivi visage...";
         await createFaceLandmarker();
 
         statusBox.innerHTML = "Prêt";
@@ -411,8 +464,8 @@ async function init(){
     }
     catch(error){
         console.error(error);
-        statusBox.innerHTML = "Erreur caméra ou IA";
-        alert("Impossible de démarrer la caméra ou le suivi visage.");
+        statusBox.innerHTML = "Erreur caméra";
+        alert("Impossible de démarrer la caméra.");
     }
 }
 
