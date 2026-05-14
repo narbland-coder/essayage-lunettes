@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Essayage Virtuel</title>
+
+<style>
+
+body{
+    margin:0;
+    overflow:hidden;
+    background:black;
+}
+
+video{
+    position:fixed;
+    width:100vw;
+    height:100vh;
+    object-fit:cover;
+}
+
+h1{
+    position:fixed;
+    top:10px;
+    left:10px;
+    color:white;
+    z-index:10;
+    font-family:Arial;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>Essayage Virtuel</h1>
+
+<video id="video" autoplay playsinline></video>
+
+<script>
+
+const video = document.getElementById("video");
+
+async function startCamera(){
+
+    try{
+
+        const stream = await navigator.mediaDevices.getUserMedia({
+            video:true,
+            audio:false
+        });
+
+        video.srcObject = stream;
+
+    }
+
+    catch(error){
+
+        alert("Impossible d'accéder à la caméra");
+
+        console.error(error);
+    }
+}
+
+startCamera();
+
+</script>
+
+</body>
+</html>
